@@ -2,7 +2,7 @@
 pkgname=windfall
 pkgver=0.8.0
 pkgrel=1
-pkgdesc="Weather overlay for Hyprland, Plasma Wayland/X11 and Windows, with a GTK4 controller"
+pkgdesc="Weather overlay for Hyprland, Xfce, Plasma and other desktops, and Windows, with a GTK4 controller"
 arch=('x86_64' 'aarch64')
 url="https://github.com/tak0dan/windfall"
 license=('GPL-3.0-or-later')
