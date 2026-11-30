@@ -5,6 +5,8 @@
 #[cfg(unix)]
 mod capture;
 #[cfg(unix)]
+mod ewmh;
+#[cfg(unix)]
 mod gpu;
 #[cfg(unix)]
 mod hypr;

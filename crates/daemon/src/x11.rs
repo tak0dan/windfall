@@ -1,10 +1,11 @@
-//! X11 desktop backend. It uses one transparent, input-empty GTK surface per monitor and the shared simulation.
-//! Window and bar geometry is compositor-specific; the portable X11 path provides screen-edge effects and
-//! suppresses them above fullscreen applications when the EWMH state is available.
+//! X11 desktop backend (Xfce, Plasma on X11, Cinnamon, MATE, LXQt and others). One transparent, input-empty
+//! GTK surface per monitor and the shared simulation. Windows, panels, the cursor and fullscreen apps come from
+//! the window manager (see ewmh.rs); with a manager that publishes no window list, effects use the screen edges.
 
+use crate::ewmh::{self, Desktop, Output};
 use crate::raster::Raster;
 use gtk::prelude::*;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;
 use std::process::Command;
@@ -24,6 +25,10 @@ struct MonitorView {
     image: Rc<RefCell<gtk::cairo::ImageSurface>>,
     world: World,
     size: (i32, i32),
+    output: Output,
+    surfs: Vec<Surf>,
+    /// The X window id of the overlay (0 until the toolkit has created it).
+    xid: Rc<Cell<u32>>,
 }
 
 struct UiRequest {
@@ -37,8 +42,10 @@ struct AppState {
     requests: mpsc::Receiver<UiRequest>,
     batch: Batch,
     last: Instant,
-    last_fullscreen_check: Instant,
-    fullscreen: bool,
+    last_window_check: Instant,
+    last_pin: Instant,
+    desktop: Option<Rc<Desktop>>,
+    announced: bool,
 }
 
 fn gui_command() -> Command {
@@ -100,29 +107,49 @@ fn serve(tx: mpsc::Sender<UiRequest>) -> std::io::Result<()> {
     Ok(())
 }
 
-fn active_fullscreen() -> bool {
-    let Ok(root) = Command::new("xprop")
-        .args(["-root", "_NET_ACTIVE_WINDOW"])
-        .output()
-    else {
-        return false;
+/// Follow the desktop: the cursor on every frame (so pushing through snow is smooth), windows ten times a second.
+fn track(s: &mut AppState, now: Instant) {
+    let Some(desktop) = s.desktop.clone() else {
+        return;
     };
-    let text = String::from_utf8_lossy(&root.stdout);
-    let Some(id) = text
-        .split("# ")
-        .nth(1)
-        .map(str::trim)
-        .filter(|s| s.starts_with("0x"))
-    else {
-        return false;
-    };
-    let Ok(state) = Command::new("xprop")
-        .args(["-id", id, "_NET_WM_STATE"])
-        .output()
-    else {
-        return false;
-    };
-    String::from_utf8_lossy(&state.stdout).contains("_NET_WM_STATE_FULLSCREEN")
+    let windows = (now.duration_since(s.last_window_check) >= Duration::from_millis(100)).then(|| {
+        s.last_window_check = now;
+        desktop.windows()
+    });
+    if !s.announced && windows.as_ref().is_some_and(|w| !w.is_empty()) {
+        // Said when it first works: at login the window manager may still be starting.
+        eprintln!("windfall: tracking windows, panels, cursor and fullscreen apps through the window manager");
+        s.announced = true;
+    }
+    let keep = now.duration_since(s.last_pin) >= Duration::from_millis(400);
+    if keep {
+        s.last_pin = now;
+    }
+    let pointer = desktop.pointer();
+    let over_fullscreen = s.config.over_fullscreen;
+    for m in &mut s.monitors {
+        let [mx, my, mw, mh] = m.output.rect;
+        let cursor = pointer
+            .filter(|(x, y)| *x >= mx && *x < mx + mw && *y >= my && *y < my + mh)
+            .map(|(x, y)| [(x - mx) as f32 / m.output.scale, (y - my) as f32 / m.output.scale]);
+        if let Some(windows) = windows.as_ref() {
+            let (surfs, fullscreen) = ewmh::scene(windows, m.output);
+            m.surfs = surfs;
+            m.window.set_visible(!fullscreen || over_fullscreen);
+        }
+        if keep && m.xid.get() != 0 && m.window.is_visible() {
+            desktop.keep_overlay(m.xid.get(), m.output.rect);
+        }
+        if m.surfs.is_empty() {
+            continue;
+        }
+        m.world.set_scene(Scene {
+            w: m.size.0 as f32,
+            h: m.size.1 as f32,
+            surfs: m.surfs.clone(),
+            cursor,
+        });
+    }
 }
 
 fn params(c: &Config) -> Params {
@@ -169,9 +196,6 @@ pub fn main() {
         .or_else(|_| std::env::var("XDG_SESSION_DESKTOP"))
         .unwrap_or_else(|_| "unknown desktop".into());
     eprintln!("windfall: detected {desktop} / X11 session");
-    if let Err(e) = Command::new("xprop").arg("-root").output() {
-        eprintln!("windfall: xprop is unavailable; fullscreen detection will be disabled ({e})");
-    }
     let (tx, rx) = mpsc::channel();
     if let Err(e) = serve(tx) {
         if e.kind() == std::io::ErrorKind::AddrInUse {
@@ -190,6 +214,7 @@ pub fn main() {
             app.quit();
             return;
         };
+        let desktop = Desktop::connect().map(Rc::new);
         let list = display.monitors();
         let mut monitors = Vec::new();
         for i in 0..list.n_items() {
@@ -239,13 +264,30 @@ pub fn main() {
                 &css,
                 gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
             );
-            window.connect_realize(|window| {
-                if let Some(surface) = window.surface() {
-                    surface.set_input_region(&gtk::cairo::Region::create());
+            let scale = monitor.scale_factor().max(1);
+            let xid = Rc::new(Cell::new(0u32));
+            let (found, x, shown_on) = (xid.clone(), desktop.clone(), display.clone());
+            window.connect_realize(move |window| {
+                let Some(surface) = window.surface() else {
+                    return;
+                };
+                surface.set_input_region(&gtk::cairo::Region::create());
+                if let (Some(x), Ok(x11)) = (x.as_ref(), surface.downcast::<gdk4_x11::X11Surface>()) {
+                    // The window must exist on the server before another connection can change it.
+                    shown_on.sync();
+                    let id = x11.xid() as u32;
+                    x.unmanage(id);
+                    found.set(id);
                 }
             });
-            window.fullscreen_on_monitor(&monitor);
+            if desktop.is_none() {
+                window.fullscreen_on_monitor(&monitor);
+            }
             window.present();
+            let output = Output {
+                rect: [geometry.x() * scale, geometry.y() * scale, w * scale, h * scale],
+                scale: scale as f32,
+            };
             let ground = Surf {
                 id: 1,
                 rect: Rect::new(0.0, h as f32, w as f32, 4000.0),
@@ -269,6 +311,9 @@ pub fn main() {
                 image,
                 world,
                 size: (w, h),
+                output,
+                surfs: Vec::new(),
+                xid,
             });
         }
         if monitors.is_empty() {
@@ -285,8 +330,10 @@ pub fn main() {
             requests,
             batch: Batch::default(),
             last: Instant::now(),
-            last_fullscreen_check: Instant::now(),
-            fullscreen: false,
+            last_window_check: Instant::now() - Duration::from_secs(1),
+            last_pin: Instant::now() - Duration::from_secs(10),
+            desktop,
+            announced: false,
         }));
         let state_tick = state.clone();
         let app_quit = app.clone();
@@ -324,14 +371,7 @@ pub fn main() {
                 }
             }
             let now = Instant::now();
-            if now.duration_since(s.last_fullscreen_check) >= Duration::from_millis(500) {
-                s.fullscreen = active_fullscreen();
-                s.last_fullscreen_check = now;
-                for m in &s.monitors {
-                    m.window
-                        .set_visible(!s.fullscreen || s.config.over_fullscreen);
-                }
-            }
+            track(&mut s, now);
             let dt = now.duration_since(s.last).as_secs_f32().min(0.1);
             s.last = now;
             let p = params(&s.config);

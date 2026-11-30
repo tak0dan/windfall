@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+    branches: [main, 'dev/**']
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm git rust gtk4 libadwaita pkgconf base-devel wayland libxkbcommon mesa
+      - uses: actions/checkout@v4
+      - run: cargo build --release --locked
+      - run: cargo test --release --locked -p windfall-core -p windfalld
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cross-build the Windows executables and installer
+        run: windows/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/Windfall-Setup.exe
+            dist/windfalld.exe
+            dist/windfallctl.exe

@@ -15,13 +15,13 @@
 <p align="center">
   <a href="https://github.com/tak0dan/windfall/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/tak0dan/windfall?style=flat-square"></a>
   <img alt="Licence" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-blue?style=flat-square">
-  <img alt="Platforms" src="https://img.shields.io/badge/Hyprland%20%7C%20Plasma%20Wayland%2FX11%20%7C%20Windows-informational?style=flat-square">
+  <img alt="Platforms" src="https://img.shields.io/badge/Hyprland%20%7C%20Xfce%20%7C%20Plasma%20%7C%20X11%20desktops%20%7C%20Windows-informational?style=flat-square">
 </p>
 
 Windfall is a weather overlay for your desktop. Weather, sparkles or a garden are drawn over everything you do; it
 settles on the tops of your windows and on the taskbar or your bars, reacts to your cursor, and never gets in the
 way: the overlay is click-through, light, and pauses behind fullscreen apps. It is written from scratch in Rust for
-**Hyprland**, **Plasma Wayland/X11**, and **Windows 10/11**, inspired by the macOS app *Snowhush* (no code from it is used).
+**Hyprland**, **Xfce**, **Plasma (X11 and Wayland)** and other desktops, and **Windows 10/11**, inspired by the macOS app *Snowhush* (no code from it is used).
 
 ![Snow settling on a window](docs/screens/snow.jpg)
 
@@ -161,7 +161,7 @@ Windows shows a SmartScreen warning for programs it has not seen before; choose 
 Tested on Windows 11. On Windows, the top edges of windows and of the taskbar collect things (there are no bars or
 panels to detect), and fullscreen apps pause the overlay unless *Over fullscreen* is on.
 
-### Arch Linux (Plasma, Hyprland and other desktops)
+### Arch Linux (Xfce, Plasma, Hyprland and other desktops)
 
 ```sh
 yay -S windfall            # or: paru -S windfall
@@ -179,12 +179,25 @@ controller), `windfallctl`, and the icon. It starts through XDG autostart and ch
 launches. Launch it from the application menu or run `windfall` in a terminal; running it again opens the controller.
 Hyprland also provides a tray icon; on other backends the controller and `windfallctl` remain available.
 
-Hyprland uses its IPC for window, bar, cursor and fullscreen tracking. Plasma Wayland uses KWin's layer-shell
-support for transparent screen-edge effects; KWin does not expose the window/bar geometry and screencopy protocols
-Windfall needs for those details. Plasma X11 and other X11 desktops use transparent, click-through monitor overlays
-and suppress them above fullscreen windows (`xorg-xprop` supplies that state check). Other Wayland compositors need
-`wlr-layer-shell`; where window-management protocols are unavailable Windfall falls back to screen-edge effects.
-The Linux app uses GTK4/libadwaita, OpenGL ES for Wayland, and Cairo for X11.
+What collects the weather depends on what the desktop lets a program see:
+
+| Desktop | Windows | Panels | Cursor | Pauses behind fullscreen |
+|---|---|---|---|---|
+| Hyprland | yes | yes | yes | yes |
+| Xfce, Plasma (X11), Cinnamon, MATE, LXQt and other X11 desktops whose window manager publishes a window list (EWMH) | yes | yes | yes | yes |
+| Windows 10 / 11 | yes | taskbar | yes | yes |
+| Plasma (Wayland) and other `wlr-layer-shell` compositors | screen edges only | no | no | no |
+| GNOME on Wayland | not supported | | | |
+
+On X11 the overlay is an override-redirect window with an empty input shape: it is never managed by the window
+manager, so it takes no focus, passes every click through, and stays on all workspaces. Transparency needs a
+compositor (Xfce: *Window Manager Tweaks → Compositor*, which is on by default). The X11 path is tested under
+Xfce's window manager (xfwm4) on a virtual display; other X11 desktops use the same standard properties but have
+not been tried. The Linux app uses GTK4/libadwaita, OpenGL ES for Wayland, and Cairo for X11.
+
+The Xfce, Plasma and Windows desktops can also switch Windfall on from
+[Sunshine Store](https://github.com/tak0dan/sunshine-store)'s **Widgets** page, or with `uni widgets enable windfall`
+(Linux).
 
 ## Use
 
@@ -216,8 +229,8 @@ The same commands work with `windfallctl.exe` on Windows (installer only). Setti
   quick wave of blue puffs. Choose `windfallctl bars whole` to use the bar's whole rectangle instead.
 * **Light.** About a core's worth of CPU at most; no polling when disabled; pauses behind fullscreen windows.
 * **Screenshots.** The overlay is part of the picture on both platforms.
-* **Linux details.** Hyprland provides window geometry and bar tracking; generic Wayland and X11 sessions use
-  transparent click-through screen-edge overlays. Fractional scaling is supported on the Wayland backend.
+* **Linux details.** Window geometry comes from Hyprland's IPC or, on X11, from the window manager's EWMH
+  properties; other Wayland sessions use screen-edge overlays. Fractional scaling is supported on the Wayland backend.
   **Windows details.** A per-pixel-alpha click-through
   layered window per monitor, drawn by a small software rasterizer; per-monitor DPI aware.
 
@@ -230,7 +243,7 @@ windows/build.sh               # Windows: dist/Windfall-Setup.exe, dist/windfall
 ```
 
 The simulation (`crates/core`) knows nothing about desktop protocols: it turns a scene (window rectangles, bars, the
-cursor) into a list of coloured shapes. `crates/daemon` has Hyprland, generic Wayland, X11 and Windows backends, `crates/ctl` the
+cursor) into a list of coloured shapes. `crates/daemon` has Hyprland, generic Wayland, X11 (window tracking in `ewmh.rs`) and Windows backends, `crates/ctl` the
 command-line tool and `crates/gui` the GTK4 controller (Linux). `windfall-gui --render out.png flowers fire smooth 24`
 draws a picture of an effect without a display.
 

@@ -22,6 +22,8 @@ calloop = { version = "0.14", features = ["signals"] }
 calloop-wayland-source = "0.4"
 ksni = { version = "0.3", default-features = false, features = ["blocking", "async-io"] }
 libc = "0.2"
+x11rb = { version = "0.13", features = ["shape"] }
+gdk4-x11 = "0.10"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = [
