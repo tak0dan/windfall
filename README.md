@@ -21,7 +21,7 @@
 Windfall is a weather overlay for your desktop. Weather, sparkles or a garden are drawn over everything you do; it
 settles on the tops of your windows and on the taskbar or your bars, reacts to your cursor, and never gets in the
 way: the overlay is click-through, light, and pauses behind fullscreen apps. It is written from scratch in Rust for
-**Hyprland**, **Xfce**, **Plasma (X11 and Wayland)** and other desktops, and **Windows 10/11**, inspired by the macOS app *Snowhush* (no code from it is used).
+**Hyprland**, **Xfce**, **Plasma (X11 and Wayland)**, other desktops, and **Windows 10/11**, inspired by the macOS app *Snowhush* (no code from it is used). It also works on the Hyprland and Plasma desktops used by [SunshineOS](https://github.com/tak0dan/SunshineOS); Windfall is an optional install, not part of the ISO.
 
 ![Snow settling on a window](docs/screens/snow.jpg)
 
