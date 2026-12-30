@@ -5,4 +5,5 @@ Comment=Weather overlay for your desktop
 Exec=windfall
 Icon=windfall
 X-GNOME-Autostart-Delay=2
+OnlyShowIn=KDE;Hyprland;
 NoDisplay=true

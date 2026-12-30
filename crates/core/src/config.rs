@@ -234,11 +234,11 @@ impl Default for Config {
     fn default() -> Self {
         Config {
             enabled: true,
-            effect: Effect::Snow,
+            effect: Effect::Off,
             element: Element::Natural,
             renderer: Renderer::Smooth,
             intensity: 0.5,
-            opacity: 0.9,
+            opacity: 0.3,
             pixel_size: 2,
             pixel_levels: 8,
             melt: true,
@@ -246,7 +246,7 @@ impl Default for Config {
             windows: true,
             layers: true,
             bar_mode: BarMode::Visible,
-            lights: false,
+            lights: true,
             lights_color: "#ffd84d".into(),
             hearts_color: "#ff7399".into(),
             comet_color: "#a6d1ff".into(),
