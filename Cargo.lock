@@ -1577,7 +1577,7 @@ dependencies = [
 
 [[package]]
 name = "windfall-core"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1586,7 +1586,7 @@ dependencies = [
 
 [[package]]
 name = "windfall-gui"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "async-channel",
  "cairo-rs",
@@ -1598,7 +1598,7 @@ dependencies = [
 
 [[package]]
 name = "windfallctl"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "serde_json",
  "windfall-core",
@@ -1606,7 +1606,7 @@ dependencies = [
 
 [[package]]
 name = "windfalld"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "cairo-rs",
  "calloop",
