@@ -175,7 +175,7 @@ makepkg -si
 ```
 
 Windfall is an **app**, not a service. The package installs `windfall` (the menu entry), `windfall-gui` (the
-controller), `windfallctl`, and the icon. It starts through XDG autostart and checks the session and desktop as it
+controller), `windfallctl`, and the icon. It starts through XDG autostart on KDE and Hyprland only (`OnlyShowIn=KDE;Hyprland;`; on every other desktop start it by hand or add your own autostart entry). The first run is Off with the soft lights on at 30% opacity; the controller changes it. It checks the session and desktop as it
 launches. Launch it from the application menu or run `windfall` in a terminal; running it again opens the controller.
 Hyprland also provides a tray icon; on other backends the controller and `windfallctl` remain available.
 
