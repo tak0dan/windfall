@@ -372,7 +372,7 @@ impl World {
             vx: self.rng.range(-40.0, 40.0),
             vy: self.rng.range(-10.0, 30.0),
             size: self.rng.range(1.6, 3.2),
-            phase: self.rng.f() * 6.28,
+            phase: self.rng.f() * std::f32::consts::TAU,
             spin: self.rng.range(-3.0, 3.0),
             col,
             heavy: true,
@@ -480,7 +480,7 @@ impl World {
                 vx: self.rng.range(6.0, 22.0),
                 vy: -self.rng.range(6.0, 24.0),
                 size: self.rng.range(14.0, 64.0),
-                phase: self.rng.f() * 6.28,
+                phase: self.rng.f() * std::f32::consts::TAU,
                 spin: 0.0,
                 col,
                 heavy: false,
@@ -523,7 +523,7 @@ impl World {
                         vx: 0.0,
                         vy: 22.0 + size * 14.0,
                         size,
-                        phase: self.rng.f() * 6.28,
+                        phase: self.rng.f() * std::f32::consts::TAU,
                         spin: 0.0,
                         col,
                         heavy: false,
@@ -540,7 +540,7 @@ impl World {
                         vx: 0.0,
                         vy: self.rng.range(35.0, 60.0),
                         size,
-                        phase: self.rng.f() * 6.28,
+                        phase: self.rng.f() * std::f32::consts::TAU,
                         spin: self.rng.range(-2.5, 2.5),
                         col,
                         heavy: false,
@@ -557,7 +557,7 @@ impl World {
                         vx: 0.0,
                         vy: self.rng.range(28.0, 50.0),
                         size,
-                        phase: self.rng.f() * 6.28,
+                        phase: self.rng.f() * std::f32::consts::TAU,
                         spin: self.rng.range(-3.0, 3.0),
                         col,
                         heavy: false,
@@ -592,7 +592,7 @@ impl World {
                         vx: self.rng.range(6.0, 22.0),
                         vy: -self.rng.range(6.0, 24.0),
                         size: self.rng.range(14.0, 64.0),
-                        phase: self.rng.f() * 6.28,
+                        phase: self.rng.f() * std::f32::consts::TAU,
                         spin: 0.0,
                         col,
                         heavy: false,
@@ -609,7 +609,7 @@ impl World {
                         vx: 0.0,
                         vy: self.rng.range(45.0, 85.0),
                         size,
-                        phase: self.rng.f() * 6.28,
+                        phase: self.rng.f() * std::f32::consts::TAU,
                         spin: self.rng.range(-1.2, 1.2),
                         col,
                         heavy: false,
@@ -720,7 +720,7 @@ impl World {
                     0.0
                 };
                 let top = s.rect.y - lift;
-                if oy <= top && q.y >= top && best.map_or(true, |(_, bt)| top < bt) {
+                if oy <= top && q.y >= top && best.is_none_or(|(_, bt)| top < bt) {
                     // Hidden under a window in front? Then nothing rests here.
                     let hidden = s.kind != SurfKind::Ground
                         && self.scene.surfs.iter().any(|o| {
@@ -838,7 +838,7 @@ impl World {
                             vx: away * self.rng.range(40.0, 160.0) + self.rng.range(-30.0, 30.0),
                             vy: -self.rng.range(40.0, 170.0),
                             size: self.rng.range(1.3, 2.8),
-                            phase: self.rng.f() * 6.28,
+                            phase: self.rng.f() * std::f32::consts::TAU,
                             spin: self.rng.range(-3.0, 3.0),
                             col,
                             heavy: true,
@@ -1041,7 +1041,7 @@ impl World {
                     b.disc(q.x, q.y, q.size, [c[0], c[1], c[2], a]);
                 }
                 Kind::Streak => {
-                    let len = q.size * if p.pixel { 1.0 } else { 1.0 };
+                    let len = q.size;
                     b.line(
                         [q.x, q.y - len],
                         [q.x + p.wind * 140.0 * len / q.vy, q.y],

@@ -243,10 +243,10 @@ pub fn main() {
             area.set_focusable(false);
             let draw_image = image.clone();
             area.set_draw_func(move |_, cr, _, _| {
-                let _ = cr.set_operator(gtk::cairo::Operator::Source);
-                let _ = cr.set_source_rgba(0.0, 0.0, 0.0, 0.0);
+                cr.set_operator(gtk::cairo::Operator::Source);
+                cr.set_source_rgba(0.0, 0.0, 0.0, 0.0);
                 let _ = cr.paint();
-                let _ = cr.set_operator(gtk::cairo::Operator::Over);
+                cr.set_operator(gtk::cairo::Operator::Over);
                 let _ = cr.set_source_surface(&*draw_image.borrow(), 0.0, 0.0);
                 let _ = cr.paint();
             });

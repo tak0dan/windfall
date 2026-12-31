@@ -349,7 +349,7 @@ pub fn spawn(
                         .collect();
                     if last.as_ref() != Some(&key) {
                         // Only geometry counts, not the pointer.
-                        if last.as_ref().map_or(true, |l| {
+                        if last.as_ref().is_none_or(|l| {
                             l.iter()
                                 .map(|m| (&m.0, &m.1, m.3))
                                 .ne(key.iter().map(|m| (&m.0, &m.1, m.3)))

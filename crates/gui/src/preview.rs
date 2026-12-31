@@ -53,7 +53,7 @@ impl Preview {
                 let mut s = st.borrow_mut();
                 let pixel = s.config.renderer == Renderer::Pixel;
                 let min_gap = if pixel { 33_000 } else { 16_000 };
-                if s.last.map_or(true, |l| now - l >= min_gap) {
+                if s.last.is_none_or(|l| now - l >= min_gap) {
                     let dt = s.last.map_or(0.016, |l| (now - l) as f32 / 1e6);
                     s.last = Some(now);
                     let (w, h) = s.size;

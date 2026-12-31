@@ -208,7 +208,7 @@ impl Bed {
             } else {
                 0.0
             };
-            if best.map_or(true, |(bd, _)| d < bd) {
+            if best.is_none_or(|(bd, _)| d < bd) {
                 best = Some((d, s.base + s.drop(x.clamp(s.left, s.right))));
             }
         }
@@ -417,7 +417,7 @@ impl Bed {
                 .filter(|f| !f.lost)
                 .map(|f| (f.x - x).abs())
                 .fold(f32::MAX, f32::min);
-            if best.map_or(true, |(_, _, g)| gap > g) {
+            if best.is_none_or(|(_, _, g)| gap > g) {
                 best = Some((x, chosen.base + chosen.drop(x), gap));
             }
         }
@@ -882,7 +882,7 @@ fn new_flower(
         stem,
         petals: 5 + rng.below(3) as u8,
         size: rng.range(2.0, 3.8) * scale,
-        phase: rng.f() * 6.28,
+        phase: rng.f() * std::f32::consts::TAU,
         bend: 0.0,
         excite: 0.0,
         leaf_side: if rng.chance(0.5) { 1.0 } else { -1.0 },
@@ -1359,7 +1359,7 @@ mod tests {
         let min_f = bed.flowers.iter().map(|f| f.x).fold(f32::MAX, f32::min);
         let max_f = bed.flowers.iter().map(|f| f.x).fold(f32::MIN, f32::max);
         // Flowers reach about 75% of the way round the corner: 6.2px in on a 10px radius.
-        assert!(min_f >= 100.0 + 6.1 && min_f < 112.0, "{min_f}");
+        assert!((100.0 + 6.1..112.0).contains(&min_f), "{min_f}");
         assert!(max_f <= 500.0 - 6.1 && max_f > 488.0, "{max_f}");
         let min_g = bed.grass.iter().map(|g| g.x).fold(f32::MAX, f32::min);
         assert!(
