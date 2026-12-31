@@ -405,7 +405,7 @@ impl App {
                                 let ov = (a1.min(*p1) - a0.max(*p0)).max(0.0);
                                 if !used[k]
                                     && ov >= 0.4 * (a1 - a0).min(p1 - p0)
-                                    && best.map_or(true, |(_, b)| ov > b)
+                                    && best.is_none_or(|(_, b)| ov > b)
                                 {
                                     best = Some((k, ov));
                                 }
@@ -507,14 +507,14 @@ impl App {
             std::thread::sleep(Duration::from_millis(80));
             for (id, [x, y, w, h]) in &layers {
                 let rows = (*h).min(40);
-                let segs = capture::grab(&monitor, (*x, *y, *w, rows)).and_then(|img| {
+                let segs = capture::grab(&monitor, (*x, *y, *w, rows)).map(|img| {
                     let strip = shape::Strip {
                         data: &img.data,
                         w: img.w,
                         h: img.h,
                         stride: img.stride,
                     };
-                    Some(shape::segments(&strip))
+                    shape::segments(&strip)
                 });
                 let _ = tx.send(Msg::Mask { id: *id, segs });
             }
